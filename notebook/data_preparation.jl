@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v1.0.3
+# v1.1.0
 
 using Markdown
 using InteractiveUtils
@@ -211,6 +211,18 @@ md" ### Raw data plot"
 # ╔═╡ 1730c035-2c46-4267-86ee-0cfc60073f96
 md" Show table $(@bind is_show_selected_data_table CheckBox(false))"
 
+# ╔═╡ c1e54cfc-da70-4e29-8da7-19227cd56e6d
+if is_show_selected_data_table && is_projects_selected && is_sensors_selected
+
+	
+	@htl("""
+	<div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc;">
+	    $(pretty_table(HTML , _data_combined_raw , column_labels = raw_raw_headers, top_left_string ="Temeratures for $(show_raw_data_table)"))
+	</div>
+	""")
+
+end
+
 # ╔═╡ c6764c6c-3504-42f8-9140-d40e7d050000
 is_projects_selected && @bind show_raw_data_table Select(collect(keys(all_data)))
 
@@ -233,18 +245,6 @@ if is_projects_selected && is_sensors_selected
 	end
 end
 
-# ╔═╡ c1e54cfc-da70-4e29-8da7-19227cd56e6d
-if is_show_selected_data_table && is_projects_selected && is_sensors_selected
-
-	
-	@htl("""
-	<div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc;">
-	    $(pretty_table(HTML , _data_combined_raw , column_labels = raw_raw_headers, top_left_string ="Temeratures for $(show_raw_data_table)"))
-	</div>
-	""")
-
-end
-
 # ╔═╡ b8d5a2ee-5a5e-462f-9588-c7d910f446e8
 is_projects_selected && raw_raw_data_plot
 
@@ -256,6 +256,15 @@ is_projects_selected && @bind show_data_table Select(collect(keys(all_data)))
 
 # ╔═╡ 29a0e7ad-c939-4dbc-a724-6afbad32ff5f
 md" Show table $(@bind is_show_all_data_table CheckBox(false))"
+
+# ╔═╡ c69d07a3-ba0a-48a2-b296-1944b8cd322c
+if is_show_all_data_table && is_sensors_selected && is_thickness_set 
+	@htl("""
+<div style="max-height: 300px; overflow-y: auto; border: 1px solid #ccc;">
+    $(pretty_table(HTML , hcat(_data_combined.time_data, _data_combined.temperatures) , column_labels = ["t" , _data_combined.selected_names...] , top_left_string ="Temeratures for $(show_data_table)"))
+</div>
+""")
+end
 
 # ╔═╡ 6da6a4dd-2bf4-463c-91a0-5e73b3e3a1ef
 @bind comment_to_sample html"""
@@ -377,15 +386,6 @@ if is_sensors_selected && is_thickness_set
 	end
 	title!(selected_plot , show_data_table)
 	selected_plot
-end
-
-# ╔═╡ c69d07a3-ba0a-48a2-b296-1944b8cd322c
-if is_show_all_data_table && is_sensors_selected && is_thickness_set 
-	@htl("""
-<div style="max-height: 300px; overflow-y: auto; border: 1px solid #ccc;">
-    $(pretty_table(HTML , hcat(_data_combined.time_data, _data_combined.temperatures) , column_labels = ["t" , _data_combined.selected_names...] , top_left_string ="Temeratures for $(show_data_table)"))
-</div>
-""")
 end
 
 # ╔═╡ 359994cc-01e8-453d-b3e3-a878ffe466eb
@@ -538,7 +538,7 @@ end;
 # ╟─a17fe1fe-5542-454b-b45e-942ac52b6f1a
 # ╟─5807712b-5d26-49c8-ab65-dac167ebad7b
 # ╟─35958e8a-eb7a-4eff-89a0-f9c04aff2a37
-# ╟─9c2f5a06-e214-49d6-ab1c-8d09736c1712
+# ╠═9c2f5a06-e214-49d6-ab1c-8d09736c1712
 # ╟─db671921-13dc-497b-81e5-dcb4da0695f9
 # ╟─450fb200-eec6-4e96-9ebd-81453c015830
 # ╟─6e062bd9-d20c-4e1d-b772-328bec8859ea
