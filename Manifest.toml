@@ -2,7 +2,7 @@
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "e77b9836d89f7a9e2789907594474681b6827585"
+project_hash = "307148cd0ef5621e9fb98438806a129113aaf8ba"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1706,11 +1706,19 @@ version = "0.7.0"
 
 [[deps.ScaledPolynomials]]
 deps = ["LinearAlgebra", "RecipesBase", "StaticArrays"]
-git-tree-sha1 = "3e5c2a77f5b5a5733354e3d5e9125c60c6a885ff"
+git-tree-sha1 = "430dfded652998eda85396625c88cd87d9c15c03"
 repo-rev = "main"
 repo-url = "https://github.com/Manarom/ScaledPolynomials.jl.git"
 uuid = "d11bbabd-dab6-4367-9c65-d486568a54a8"
-version = "0.1.0"
+version = "0.2.0"
+
+    [deps.ScaledPolynomials.extensions]
+    ScaledPolynomialsBSplineKitExt = "BSplineKit"
+    ScaledPolynomialsCRext = "ChainRulesCore"
+
+    [deps.ScaledPolynomials.weakdeps]
+    BSplineKit = "093aae92-e908-43d7-9660-e50ee39d5a0a"
+    ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
 
 [[deps.SciMLBase]]
 deps = ["ADTypes", "Accessors", "Adapt", "ArrayInterface", "CommonSolve", "ConstructionBase", "Distributed", "DocStringExtensions", "EnumX", "FindFirstFunctions", "FunctionWrappersWrappers", "IteratorInterfaceExtensions", "LinearAlgebra", "Logging", "LoggingExtras", "Markdown", "PreallocationTools", "PrecompileTools", "Preferences", "Printf", "Random", "RecipesBase", "RecursiveArrayTools", "RuntimeGeneratedFunctions", "SciMLOperators", "SciMLPublic", "SciMLStructures", "StaticArraysCore", "Statistics", "SymbolicIndexingInterface"]
