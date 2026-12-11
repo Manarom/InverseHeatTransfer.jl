@@ -1,4 +1,6 @@
 
+using StaticArrays: StaticVector, SVector, MVector
+
 """
     fill_tridiag!(M::Tridiagonal{T,Vector{T}},Fm1::V,F::V,Fp1::V,a0,am1,a,ap1) where V <: AbstractVector{T} where T
 
@@ -166,6 +168,9 @@ function tridiag_muladd!(b::AbstractVector{T},c::AbstractVector{T}, Fm1::Abstrac
 end
 
 tridiag_sum(Fm1, F, Fp1, a0, am1, a, ap1) = a0 + am1*Fm1   +  a*F + ap1*Fp1
+tridiag_sum(Fm1::StaticVector{N,T1}, F::StaticVector{N,T2},
+            Fp1::StaticVector{N,T3}, a0, am1, a, ap1) where {N,T1,T2,T3} =
+    @. a0 + am1*Fm1 + a*F + ap1*Fp1
 
 
 """
@@ -268,4 +273,131 @@ function central_finite_difference(n)
          CentralDifference[] = Tridiagonal(fill(-1.0, n - 1),fill(0.0, n), fill(1.0, n - 1))   
     end  
     return  CentralDifference[]
+end
+
+function fill_tridiag(Fm1::StaticVector{N1,T}, F::StaticVector{N,T},
+                      Fp1::StaticVector{N2,T}, a0, am1, a, ap1) where {N1,N,N2,T}
+    (N == N1 + 1 && N == N2 + 1) ||
+        throw(DimensionMismatch("inconsistent dimensions"))
+    dl = SVector{N1,T}(am1 .* Fm1)
+    d = SVector{N,T}(a0 .+ a .* F)
+    du = SVector{N2,T}(ap1 .* Fp1)
+    return dl, d, du
+end
+
+function fill_tridiag(dl::StaticVector{N1,T}, d::StaticVector{N,T},
+                      du::StaticVector{N2,T}, Fm1::StaticVector{N1,T},
+                      F::StaticVector{N,T}, Fp1::StaticVector{N2,T},
+                      a0, am1, a, ap1, k::Int) where {N1,N,N2,T}
+    (N == N1 + 1 && N == N2 + 1) || throw(DimensionMismatch("inconsistent dimensions"))
+    dl_out, d_out, du_out = MVector(dl), MVector(d), MVector(du)
+    dl_out[k] = am1 * Fm1[k]
+    d_out[k] = a0 + a * F[k]
+    du_out[k] = ap1 * Fp1[k]
+    return SVector(dl_out), SVector(d_out), SVector(du_out)
+end
+
+function fill_tridiag_sym(dl::StaticVector{N1,T}, d::StaticVector{N,T},
+                          du::StaticVector{N2,T}, F::StaticVector{N,T},
+                          a0, am1, a, ap1, k::Int) where {N1,N,N2,T}
+    (N == N1 + 1 && N == N2 + 1) || throw(DimensionMismatch("inconsistent dimensions"))
+    dl_out, d_out, du_out = MVector(dl), MVector(d), MVector(du)
+    d_out[k] = a0 + a * F[k]
+    dl_out[k] = am1 * F[k]
+    du_out[k] = ap1 * F[k]
+    return SVector(dl_out), SVector(d_out), SVector(du_out)
+end
+
+function tridiag_mul(b::StaticVector{N,T}, Fm1::StaticVector{N1,T},
+                     F::StaticVector{N,T}, Fp1::StaticVector{N2,T},
+                     a0, am1, a, ap1) where {N,N1,N2,T}
+    (N == length(F) && N - 1 == length(Fp1) && N - 1 == length(Fm1)) ||
+        throw(DimensionMismatch("inconsistent dimensions"))
+    out = MVector(b)
+    @inbounds for i in 1:N
+        value = (a0 + a * F[i]) * b[i]
+        i > 1 && (value += am1 * Fm1[i-1] * b[i-1])
+        i < N && (value += ap1 * Fp1[i] * b[i+1])
+        out[i] = value
+    end
+    return SVector(out)
+end
+
+function column_sym_tridiag_mul(b::StaticVector{N,T}, F::StaticVector{N,T},
+                                a0, a, a1) where {N,T}
+    (N > 0 && N == length(F)) || throw(DimensionMismatch("inconsistent dimensions"))
+    out = MVector(b)
+    @inbounds for i in 1:N
+        value = (a0 + a * F[i]) * b[i]
+        i > 1 && (value += a1 * F[i] * b[i-1])
+        i < N && (value += a1 * F[i] * b[i+1])
+        out[i] = value
+    end
+    return SVector(out)
+end
+
+function column_sym_tridiag_muladd(b::StaticVector{N,T}, c::StaticVector{N,T},
+                                   F::StaticVector{N,T}, a0, a, a1) where {N,T}
+    (N > 1 && N == length(c) && N == length(F)) ||
+        throw(DimensionMismatch("inconsistent dimensions"))
+    out = MVector(b)
+    @inbounds for i in 1:N
+        value = (a0 + a * F[i]) * c[i]
+        i > 1 && (value += a1 * F[i] * c[i-1])
+        i < N && (value += a1 * F[i] * c[i+1])
+        out[i] += value
+    end
+    return SVector(out)
+end
+
+function tridiag_muladd(b::StaticVector{N,T}, c::StaticVector{N,T},
+                        Fm1::StaticVector{N1,T}, F::StaticVector{N,T},
+                        Fp1::StaticVector{N2,T}, a0, am1, a, ap1) where {N,N1,N2,T}
+    (N == length(c) && N == length(F) &&
+     N - 1 == length(Fp1) && N - 1 == length(Fm1)) ||
+        throw(DimensionMismatch("inconsistent dimensions"))
+    out = MVector(b)
+    @inbounds for i in 1:N
+        value = (a0 + a * F[i]) * c[i]
+        i > 1 && (value += am1 * Fm1[i-1] * c[i-1])
+        i < N && (value += ap1 * Fp1[i] * c[i+1])
+        out[i] += value
+    end
+    return SVector(out)
+end
+
+function tridiag_ldiv(dl::StaticVector{N1,T}, d::StaticVector{N,T},
+                      du::StaticVector{N2,T}, rhs::StaticVector{N,T}) where {N1,N,N2,T}
+    (N == N1 + 1 && N == N2 + 1) ||
+        throw(DimensionMismatch("All d and rhs must be of the same size and dl and du must be one element smaller"))
+    d_out, rhs_out = MVector(d), MVector(rhs)
+    @inbounds for i in 1:N-1
+        fact = dl[i] / d_out[i]
+        d_out[i+1] -= fact * du[i]
+        rhs_out[i+1] -= fact * rhs_out[i]
+    end
+    rhs_out[N] /= d_out[N]
+    @inbounds for i in N-1:-1:1
+        rhs_out[i] = (rhs_out[i] - du[i] * rhs_out[i+1]) / d_out[i]
+    end
+    return SVector(d_out), SVector(rhs_out)
+end
+
+function column_sym_tridiag_ldiv(rhs::StaticVector{N,T}, work::StaticVector{N,T},
+                                 F::StaticVector{N,T}, a1::T, a0::T, a::T) where {N,T}
+    rhs_out, work_out, F_out = MVector(rhs), MVector(work), MVector(F)
+    @inbounds for i in 1:N
+        work_out[i] = a1 * F_out[i]
+        F_out[i] = a0 + a * F_out[i]
+    end
+    @inbounds for i in 1:N-1
+        fact = work_out[i+1] / F_out[i]
+        F_out[i+1] -= fact * work_out[i]
+        rhs_out[i+1] -= fact * rhs_out[i]
+    end
+    rhs_out[N] /= F_out[N]
+    @inbounds for i in N-1:-1:1
+        rhs_out[i] = (rhs_out[i] - work_out[i] * rhs_out[i+1]) / F_out[i]
+    end
+    return SVector(rhs_out), SVector(work_out), SVector(F_out)
 end
