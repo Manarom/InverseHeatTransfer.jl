@@ -168,6 +168,12 @@ function tridiag_muladd!(b::AbstractVector{T},c::AbstractVector{T}, Fm1::Abstrac
 end
 
 tridiag_sum(Fm1, F, Fp1, a0, am1, a, ap1) = a0 + am1*Fm1   +  a*F + ap1*Fp1
+"""
+    tridiag_sum(Fm1::StaticVector, F::StaticVector, Fp1::StaticVector, a0, am1, a, ap1)
+
+Return the elementwise sum ``a0 + am1*Fm1 + a*F + ap1*Fp1`` as a static vector.
+All three input vectors must have the same length.
+"""
 tridiag_sum(Fm1::StaticVector{N,T1}, F::StaticVector{N,T2},
             Fp1::StaticVector{N,T3}, a0, am1, a, ap1) where {N,T1,T2,T3} =
     @. a0 + am1*Fm1 + a*F + ap1*Fp1
@@ -275,6 +281,14 @@ function central_finite_difference(n)
     return  CentralDifference[]
 end
 
+"""
+    fill_tridiag(Fm1::StaticVector, F::StaticVector, Fp1::StaticVector, a0, am1, a, ap1)
+
+Build the lower, main, and upper diagonals of a tridiagonal matrix from static
+vectors. The input lengths must be `N-1`, `N`, and `N-1`, respectively.
+
+Returns `(dl, d, du)` as static vectors without modifying the inputs.
+"""
 function fill_tridiag(Fm1::StaticVector{N1,T}, F::StaticVector{N,T},
                       Fp1::StaticVector{N2,T}, a0, am1, a, ap1) where {N1,N,N2,T}
     (N == N1 + 1 && N == N2 + 1) ||
@@ -285,6 +299,15 @@ function fill_tridiag(Fm1::StaticVector{N1,T}, F::StaticVector{N,T},
     return dl, d, du
 end
 
+"""
+    fill_tridiag(dl::StaticVector, d::StaticVector, du::StaticVector,
+                 Fm1::StaticVector, F::StaticVector, Fp1::StaticVector,
+                 a0, am1, a, ap1, k)
+
+Return new static diagonal vectors with the `k`th lower, main, and upper
+diagonal entries filled from `Fm1`, `F`, and `Fp1`. The input diagonals are
+preserved; returns `(dl, d, du)`.
+"""
 function fill_tridiag(dl::StaticVector{N1,T}, d::StaticVector{N,T},
                       du::StaticVector{N2,T}, Fm1::StaticVector{N1,T},
                       F::StaticVector{N,T}, Fp1::StaticVector{N2,T},
@@ -297,6 +320,13 @@ function fill_tridiag(dl::StaticVector{N1,T}, d::StaticVector{N,T},
     return SVector(dl_out), SVector(d_out), SVector(du_out)
 end
 
+"""
+    fill_tridiag_sym(dl::StaticVector, d::StaticVector, du::StaticVector,
+                     F::StaticVector, a0, am1, a, ap1, k)
+
+Return new static diagonal vectors with the `k`th entries filled using `F[k]`.
+The input diagonals are preserved; returns `(dl, d, du)`.
+"""
 function fill_tridiag_sym(dl::StaticVector{N1,T}, d::StaticVector{N,T},
                           du::StaticVector{N2,T}, F::StaticVector{N,T},
                           a0, am1, a, ap1, k::Int) where {N1,N,N2,T}
@@ -308,6 +338,13 @@ function fill_tridiag_sym(dl::StaticVector{N1,T}, d::StaticVector{N,T},
     return SVector(dl_out), SVector(d_out), SVector(du_out)
 end
 
+"""
+    tridiag_mul(b::StaticVector, Fm1::StaticVector, F::StaticVector,
+                Fp1::StaticVector, a0, am1, a, ap1)
+
+Return the product of the tridiagonal operator defined by `Fm1`, `F`, `Fp1`,
+and the coefficients with `b`, as a new static vector. Inputs are not modified.
+"""
 function tridiag_mul(b::StaticVector{N,T}, Fm1::StaticVector{N1,T},
                      F::StaticVector{N,T}, Fp1::StaticVector{N2,T},
                      a0, am1, a, ap1) where {N,N1,N2,T}
@@ -323,6 +360,12 @@ function tridiag_mul(b::StaticVector{N,T}, Fm1::StaticVector{N1,T},
     return SVector(out)
 end
 
+"""
+    column_sym_tridiag_mul(b::StaticVector, F::StaticVector, a0, a, a1)
+
+Return the product of the column-symmetric tridiagonal operator defined by `F`
+and `a0`, `a`, and `a1` with `b`, as a new static vector.
+"""
 function column_sym_tridiag_mul(b::StaticVector{N,T}, F::StaticVector{N,T},
                                 a0, a, a1) where {N,T}
     (N > 0 && N == length(F)) || throw(DimensionMismatch("inconsistent dimensions"))
@@ -336,6 +379,13 @@ function column_sym_tridiag_mul(b::StaticVector{N,T}, F::StaticVector{N,T},
     return SVector(out)
 end
 
+"""
+    column_sym_tridiag_muladd(b::StaticVector, c::StaticVector,
+                              F::StaticVector, a0, a, a1)
+
+Return `b` plus the product of the column-symmetric tridiagonal operator
+defined by `F` and the coefficients with `c`, as a new static vector.
+"""
 function column_sym_tridiag_muladd(b::StaticVector{N,T}, c::StaticVector{N,T},
                                    F::StaticVector{N,T}, a0, a, a1) where {N,T}
     (N > 1 && N == length(c) && N == length(F)) ||
@@ -350,6 +400,13 @@ function column_sym_tridiag_muladd(b::StaticVector{N,T}, c::StaticVector{N,T},
     return SVector(out)
 end
 
+"""
+    tridiag_muladd(b::StaticVector, c::StaticVector, Fm1::StaticVector,
+                   F::StaticVector, Fp1::StaticVector, a0, am1, a, ap1)
+
+Return `b` plus the product of the tridiagonal operator defined by `Fm1`, `F`,
+`Fp1`, and the coefficients with `c`, as a new static vector.
+"""
 function tridiag_muladd(b::StaticVector{N,T}, c::StaticVector{N,T},
                         Fm1::StaticVector{N1,T}, F::StaticVector{N,T},
                         Fp1::StaticVector{N2,T}, a0, am1, a, ap1) where {N,N1,N2,T}
@@ -366,6 +423,14 @@ function tridiag_muladd(b::StaticVector{N,T}, c::StaticVector{N,T},
     return SVector(out)
 end
 
+"""
+    tridiag_ldiv(dl::StaticVector, d::StaticVector, du::StaticVector, rhs::StaticVector)
+
+Solve the tridiagonal system with diagonals `dl`, `d`, and `du` and right-hand
+side `rhs` using the Thomas algorithm.
+
+Returns `(d_work, solution)` as static vectors. The inputs are not modified.
+"""
 function tridiag_ldiv(dl::StaticVector{N1,T}, d::StaticVector{N,T},
                       du::StaticVector{N2,T}, rhs::StaticVector{N,T}) where {N1,N,N2,T}
     (N == N1 + 1 && N == N2 + 1) ||
@@ -383,6 +448,15 @@ function tridiag_ldiv(dl::StaticVector{N1,T}, d::StaticVector{N,T},
     return SVector(d_out), SVector(rhs_out)
 end
 
+"""
+    column_sym_tridiag_ldiv(rhs::StaticVector, work::StaticVector,
+                            F::StaticVector, a1, a0, a)
+
+Solve a column-symmetric tridiagonal system using the Thomas algorithm.
+
+Returns `(solution, work_out, F_out)` as static vectors; the inputs are
+preserved.
+"""
 function column_sym_tridiag_ldiv(rhs::StaticVector{N,T}, work::StaticVector{N,T},
                                  F::StaticVector{N,T}, a1::T, a0::T, a::T) where {N,T}
     rhs_out, work_out, F_out = MVector(rhs), MVector(work), MVector(F)
